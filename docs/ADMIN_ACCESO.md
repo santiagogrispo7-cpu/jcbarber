@@ -56,7 +56,7 @@ lo que no puede hacer es inyectar `.env` en las fuentes originales.
 ## 2. Preparar la base de datos
 
 En **Supabase → SQL Editor**, ejecutá el contenido completo de las migraciones
-pendientes, como propietario del proyecto. Para un proyecto nuevo son estas cinco,
+pendientes, como propietario del proyecto. Para un proyecto nuevo son estas seis,
 en este orden:
 
 1. `supabase/migrations/202610190001_booking_backend.sql`
@@ -64,10 +64,15 @@ en este orden:
 3. `supabase/migrations/202610210001_customer_services.sql`
 4. `supabase/migrations/202610220001_home_service_price.sql`
 5. `supabase/migrations/202610290001_panel_integration.sql`
+6. `supabase/migrations/202611030001_fix_panel_price_save.sql`
 
 En una base existente, revisá cuáles ya se aplicaron y ejecutá sólo las pendientes.
 No borres tablas ni repitas las migraciones para solucionar un error de acceso.
-La última agrega las funciones del catálogo del panel y los bloqueos públicos.
+La quinta agrega las funciones del catálogo del panel y los bloqueos públicos. La
+sexta es idempotente y corrige el guardado de precios: recrea esas funciones y
+`admin_save_config` con el contrato actual, vuelve a conceder permisos y deja
+`membresia-2` en $32.000. Si el panel responde “No se pudo completar la operación”
+o un error `42P01`/`42703`/`42883` al guardar precios, ejecutá la sexta.
 
 ## 3. Invitar al peluquero: él elige su contraseña
 

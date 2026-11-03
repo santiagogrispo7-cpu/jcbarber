@@ -32,7 +32,7 @@ Precios vigentes confirmados por el propietario:
 | Perfilado de cejas | Local | $8.000 | 30 min |
 | Corte a domicilio (incluye barba y perfilado de cejas) | Domicilio | $30.000 | 45 min |
 
-Aplicar cada migración **una sola vez**, en orden, con el propietario de migraciones `postgres` de Supabase (capacidad `BYPASSRLS`). Son transaccionales y requieren PostgreSQL 15 o posterior. No requieren extensiones: GiST para `tstzrange` y `gen_random_uuid()` están incluidos en PostgreSQL. Pueden ejecutarse desde SQL Editor o con el flujo de migraciones del proyecto Supabase. Si las tres primeras ya están aplicadas, ejecutar únicamente la cuarta.
+Aplicar cada migración **una sola vez**, en orden, con el propietario de migraciones `postgres` de Supabase (capacidad `BYPASSRLS`). Son transaccionales y requieren PostgreSQL 15 o posterior. No requieren extensiones: GiST para `tstzrange` y `gen_random_uuid()` están incluidos en PostgreSQL. Pueden ejecutarse desde SQL Editor o con el flujo de migraciones del proyecto Supabase. Si las cuatro primeras ya están aplicadas, ejecutar la quinta; si el panel falla al guardar precios, ejecutar además la sexta (`202611030001_fix_panel_price_save.sql`), que es idempotente y recrea las funciones del catálogo con el contrato actual.
 
 Con `psql` y una conexión administrativa configurada en `PGDATABASE`:
 
@@ -41,6 +41,8 @@ psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/202610190001_booking_backend.
 psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/202610200001_admin_handover.sql"
 psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/202610210001_customer_services.sql"
 psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/202610220001_home_service_price.sql"
+psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/202610290001_panel_integration.sql"
+psql -X -v ON_ERROR_STOP=1 -f "supabase/migrations/202611030001_fix_panel_price_save.sql"
 ```
 
 No ejecutar `tests/bootstrap-local.sql` en Supabase: sólo emula roles/Auth para una base PostgreSQL vacía y descartable.

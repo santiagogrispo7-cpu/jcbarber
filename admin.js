@@ -27,7 +27,7 @@ const SUGGESTED_SERVICE_PRICES = {
 };
 
 const DEFAULT_MEMBERSHIPS = [
-  { id: "membresia-2", name: "Membresía 2 cortes", amount: 30000 },
+  { id: "membresia-2", name: "Membresía 2 cortes", amount: 32000 },
   { id: "membresia-3", name: "Membresía 3 cortes", amount: 45000 },
   { id: "membresia-4", name: "Membresía 4 cortes", amount: 50000 },
 ];
@@ -765,16 +765,28 @@ function setFormBusy(form, busy) {
 }
 
 async function persistPrices(services, memberships) {
-  await rpc("admin_save_config", {
-    p_data: {
-      settings: state.snapshot.settings,
-      services,
-      hours: state.snapshot.hours,
-    },
-  });
-  await rpc("admin_save_site_catalog", {
-    p_data: { memberships },
-  });
+  try {
+    await rpc("admin_save_config", {
+      p_data: {
+        settings: state.snapshot.settings,
+        services,
+        hours: state.snapshot.hours,
+      },
+    });
+  } catch (error) {
+    console.error("No se pudieron guardar servicios y horarios", error);
+    error.stage = "servicios y horarios";
+    throw error;
+  }
+  try {
+    await rpc("admin_save_site_catalog", {
+      p_data: { memberships },
+    });
+  } catch (error) {
+    console.error("No se pudieron guardar las membresías", error);
+    error.stage = "membresías";
+    throw error;
+  }
 }
 
 async function savePrices(event) {
@@ -833,7 +845,9 @@ async function savePrices(event) {
     }
     setInlineFeedback(
       $("prices-feedback"),
-      error.message || "No pudimos guardar los precios.",
+      error.stage
+        ? `No se pudieron guardar ${error.stage}: ${error.message}`
+        : error.message || "No pudimos guardar los precios.",
       "error",
     );
   } finally {
@@ -872,7 +886,9 @@ async function resetPrices() {
     }
     setInlineFeedback(
       $("prices-feedback"),
-      error.message || "No pudimos restaurar los precios.",
+      error.stage
+        ? `No se pudieron restaurar ${error.stage}: ${error.message}`
+        : error.message || "No pudimos restaurar los precios.",
       "error",
     );
   } finally {

@@ -99,6 +99,14 @@ async function request(path, body, token, method = "POST") {
         "La clave pública de Supabase no es válida. Copiá la clave publishable/anon del mismo proyecto que la URL y reconstruí el sitio.",
       PGRST202:
         "Falta aplicar una migración de Supabase o el contrato RPC no coincide.",
+      "42P01":
+        "Falta una tabla del panel en Supabase. Aplicá la migración 202611030001_fix_panel_price_save.sql y reintentá.",
+      "42703":
+        "Falta una columna del panel en Supabase. Aplicá la migración 202611030001_fix_panel_price_save.sql y reintentá.",
+      "42883":
+        "Falta una función del panel en Supabase. Aplicá la migración 202611030001_fix_panel_price_save.sql y reintentá.",
+      PGRST203:
+        "Hay funciones duplicadas en Supabase. Aplicá la migración 202611030001_fix_panel_price_save.sql para dejarlas alineadas.",
       invalid_credentials: "El correo o la contraseña son incorrectos.",
       invalid_grant: "El correo o la contraseña son incorrectos.",
       email_not_confirmed: "Confirmá tu correo antes de ingresar.",
@@ -113,6 +121,18 @@ async function request(path, body, token, method = "POST") {
       message = "La sesión venció. Ingresá nuevamente.";
     } else if (response.status === 429) {
       message = "Hubo demasiados intentos. Esperá unos minutos.";
+    } else if (!message && result?.message) {
+      // Un error de PostgreSQL no previsto: mostrarlo ayuda a diagnosticar
+      // (por ejemplo, una función o columna que falta en el proyecto).
+      message = `No se pudo completar la operación (${code}): ${result.message}`;
+    }
+    if (!message) {
+      console.error("Supabase rechazó la operación", {
+        path,
+        status: response.status,
+        code,
+        result,
+      });
     }
     throw failure(
       message ||

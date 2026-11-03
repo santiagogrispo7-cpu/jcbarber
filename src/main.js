@@ -25,7 +25,7 @@ const SERVICES = [
     amount: 18000,
     durationMin: 30,
     mode: "local",
-    place: "En el local",
+    place: "En Monkey",
     closedNote: "Cerrado los domingos",
   },
   {
@@ -38,15 +38,15 @@ const SERVICES = [
     place: "A domicilio",
     details: "Incluye barba y perfilado de cejas",
   },
-  // Membresías: sólo domicilio, se abonan del 1 al 5 y los turnos del mes se
-  // coordinan por WhatsApp (sin fecha fija en el formulario).
+  // Membresías: válidas en el local y a domicilio, se abonan del 1 al 5 y los
+  // turnos del mes se coordinan por WhatsApp (sin fecha fija en el formulario).
   {
     id: "membresia-2",
     type: "membership",
     name: "Membresía 2 cortes",
-    amount: 30000,
-    mode: "home",
-    place: "Solo domicilio",
+    amount: 32000,
+    mode: "both",
+    place: "Monkey y a domicilio",
     details: "Al mes, se abona del 1 al 5",
   },
   {
@@ -54,8 +54,8 @@ const SERVICES = [
     type: "membership",
     name: "Membresía 3 cortes",
     amount: 45000,
-    mode: "home",
-    place: "Solo domicilio",
+    mode: "both",
+    place: "Monkey y a domicilio",
     details: "Al mes, se abona del 1 al 5",
   },
   {
@@ -63,8 +63,8 @@ const SERVICES = [
     type: "membership",
     name: "Membresía 4 cortes",
     amount: 50000,
-    mode: "home",
-    place: "Solo domicilio",
+    mode: "both",
+    place: "Monkey y a domicilio",
     details: "Al mes, se abona del 1 al 5",
   },
 ];
@@ -206,9 +206,7 @@ function applyRemoteCatalog(catalog) {
   const horizon = Number(catalog.horizon_days);
   if (Number.isFinite(horizon) && horizon > 0) config.horizonDays = horizon;
 
-  const services = Array.isArray(catalog.services)
-    ? catalog.services
-    : [];
+  const services = Array.isArray(catalog.services) ? catalog.services : [];
   const byName = new Map(
     services.map((service) => [normalizeName(service.name), service]),
   );
@@ -292,8 +290,7 @@ function applyRemoteBlocks(ranges) {
       mode: "all",
       fullDay: false,
       startMin: minutesOf(startTime),
-      endMin:
-        endDate > startDate ? 24 * 60 : Math.max(minutesOf(endTime), 1),
+      endMin: endDate > startDate ? 24 * 60 : Math.max(minutesOf(endTime), 1),
       startsAt: range.starts_at,
       endsAt: range.ends_at,
     });
@@ -444,94 +441,6 @@ document.addEventListener("click", (event) => {
 });
 matchMedia("(min-width: 761px)").addEventListener("change", () => closeMenu());
 
-/* ------------------------------------------------ carrusel del hero */
-
-const slideshow = document.querySelector("[data-slideshow]");
-if (slideshow) {
-  const slides = Array.from(slideshow.querySelectorAll(".hero-slide"));
-  const dots = Array.from(document.querySelectorAll(".slideshow-dot"));
-  const toggle = document.querySelector(".slideshow-toggle");
-  const controls = document.querySelector(".slideshow-controls");
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const INTERVAL_MS = 4500;
-  let current = 0;
-  let timer = null;
-  let paused = reducedMotion.matches;
-
-  function show(index) {
-    current = (index + slides.length) % slides.length;
-    slides.forEach((slide, i) => {
-      const on = i === current;
-      slide.classList.toggle("is-active", on);
-      if (on) slide.removeAttribute("aria-hidden");
-      else slide.setAttribute("aria-hidden", "true");
-    });
-    dots.forEach((dot, i) => {
-      const on = i === current;
-      dot.classList.toggle("is-active", on);
-      if (on) dot.setAttribute("aria-current", "true");
-      else dot.removeAttribute("aria-current");
-    });
-  }
-
-  function stop() {
-    if (timer) clearInterval(timer);
-    timer = null;
-  }
-
-  function start() {
-    stop();
-    if (paused || document.hidden || slides.length < 2) return;
-    timer = setInterval(() => show(current + 1), INTERVAL_MS);
-  }
-
-  function syncToggle() {
-    const label = paused
-      ? "Reanudar el carrusel de fotos"
-      : "Pausar el carrusel de fotos";
-    toggle.setAttribute("aria-label", label);
-    toggle
-      .querySelector("use")
-      .setAttribute("href", paused ? "#icon-play" : "#icon-pause");
-  }
-
-  function setPaused(value) {
-    paused = value;
-    if (paused) stop();
-    else start();
-    syncToggle();
-  }
-
-  controls.hidden = false;
-  dots.forEach((dot, i) => {
-    dot.addEventListener("click", () => {
-      show(i);
-      start();
-    });
-  });
-  toggle.addEventListener("click", () => setPaused(!paused));
-
-  // Sólo avanza mientras el hero está a la vista y la pestaña activa.
-  new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) start();
-        else stop();
-      }
-    },
-    { threshold: 0.25 },
-  ).observe(slideshow);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop();
-    else start();
-  });
-  reducedMotion.addEventListener("change", (event) => setPaused(event.matches));
-
-  show(0);
-  syncToggle();
-  start();
-}
-
 /* -------------------------------------------------- fechas (hora Argentina */
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -600,7 +509,7 @@ function isDateAllowed(d) {
 // cortes de 30 min y el domicilio con cortes de 45 min.
 const SCHEDULES = {
   local: {
-    label: "Horarios en el local",
+    label: "Horarios en Monkey",
     stepMin: 30,
     windows: [
       { start: "09:00", end: "12:30" },
@@ -713,6 +622,20 @@ function isMembership() {
   return state.service?.type === "membership";
 }
 
+// Las membresías valen en el local y a domicilio: no piden dirección ni eligen
+// modalidad en el formulario, todo se coordina por WhatsApp. Los cortes
+// conservan su modo fijo.
+function serviceMode() {
+  if (!state.service) return "";
+  if (isMembership()) return "";
+  return state.service.mode;
+}
+
+function servicePlace() {
+  if (!state.service) return "";
+  return state.service.place;
+}
+
 function isSunday(date) {
   return !!date && date.getDay() === 0;
 }
@@ -771,7 +694,10 @@ function serviceDuration() {
 function setStep(n, { focus = true } = {}) {
   state.step = n;
   for (let i = 1; i <= 3; i += 1) {
-    $(`step-${i}`).hidden = i > n;
+    // La membresía se coordina por WhatsApp: el paso 2 (calendario y horarios)
+    // no debe aparecer aunque se avance directo al paso 3.
+    const hideCalendar = i === 2 && isMembership();
+    $(`step-${i}`).hidden = i > n || hideCalendar;
     const tab = $(`step-tab-${i}`);
     tab.classList.toggle("is-active", i === n);
     tab.classList.toggle("is-done", i < n);
@@ -844,8 +770,9 @@ function serviceCard(service) {
 
   const meta = document.createElement("span");
   meta.className = "service-card-meta";
+  const isMembershipCard = service.type === "membership";
 
-  if (service.durationMin != null) {
+  if (!isMembershipCard && service.durationMin != null) {
     const durationRow = document.createElement("span");
     durationRow.className = "service-card-meta-row";
     durationRow.append(
@@ -855,16 +782,18 @@ function serviceCard(service) {
     meta.append(durationRow);
   }
 
-  const placeRow = document.createElement("span");
-  placeRow.className = "service-card-meta-row";
-  if (service.mode === "home") {
-    placeRow.append(iconEl("home"), document.createTextNode(service.place));
-  } else {
-    placeRow.textContent = service.place;
+  if (!isMembershipCard && service.place) {
+    const placeRow = document.createElement("span");
+    placeRow.className = "service-card-meta-row";
+    if (service.mode === "home") {
+      placeRow.append(iconEl("home"), document.createTextNode(service.place));
+    } else {
+      placeRow.textContent = service.place;
+    }
+    meta.append(placeRow);
   }
-  meta.append(placeRow);
 
-  if (service.details) {
+  if (!isMembershipCard && service.details) {
     const details = document.createElement("span");
     details.className = "service-card-details";
     details.textContent = service.details;
@@ -885,8 +814,13 @@ function serviceCard(service) {
     meta.append(note);
   }
 
-  card.append(input, check, name, price, meta);
-  input.addEventListener("change", () => selectService(service));
+  card.append(input, check, name, price);
+  if (meta.childElementCount) card.append(meta);
+  card.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (state.service?.id === service.id) deselectService();
+    else selectService(service);
+  });
   return card;
 }
 
@@ -945,10 +879,7 @@ function syncExtrasPanel() {
   const isCut = state.service?.id === "corte-general";
   const membership = isMembership();
   $("service-extras").hidden = !isCut;
-  $("membership-conditions").hidden = !membership;
-  $("membership-total").hidden = !membership;
-  $("membership-continue").hidden = !membership;
-  // "Continuar" acompaña a los dos cortes; la membresía usa el suyo propio.
+  // "Continuar" acompaña a los dos cortes; la membresía salta sola al paso 3.
   $("service-continue").hidden = !state.service || membership;
   $("extra-chips")
     .querySelectorAll("input")
@@ -958,11 +889,6 @@ function syncExtrasPanel() {
   $("extra-total").textContent = `Total del servicio: ${formatPrice(
     serviceAmount(),
   )}`;
-  if (membership) {
-    $("membership-total").textContent = `Total de la membresía: ${formatPrice(
-      serviceAmount(),
-    )}`;
-  }
 }
 
 function updateChosenService() {
@@ -973,10 +899,36 @@ function updateChosenService() {
   const price = formatPrice(serviceAmount());
   const base = `Servicio elegido: ${serviceName()} · ${price}`;
   if (isMembership()) {
-    $("chosen-service").textContent = `${base} · A coordinar por WhatsApp`;
+    $("chosen-service").textContent =
+      `${base} · ${servicePlace()} · A coordinar por WhatsApp`;
     return;
   }
   $("chosen-service").textContent = `${base} · ${serviceDuration()}`;
+}
+
+function syncAddressField() {
+  const needsAddress = !!state.service && serviceMode() === "home";
+  $("address-field").hidden = !needsAddress;
+  $("address").required = needsAddress;
+}
+
+// Volver a tocar el servicio elegido lo deselecciona y reinicia el flujo.
+function deselectService() {
+  state.service = null;
+  state.extras = [];
+  clearDate();
+  document.querySelectorAll(".service-card").forEach((card) => {
+    card.classList.remove("is-selected");
+    const input = card.querySelector('input[name="service"]');
+    if (input) input.checked = false;
+  });
+  syncExtrasPanel();
+  syncSundayNote();
+  syncAddressField();
+  updateChosenService();
+  renderTimeSlots();
+  updatePreview();
+  setStep(1, { focus: false });
 }
 
 function selectService(service) {
@@ -993,16 +945,17 @@ function selectService(service) {
   }
 
   document.querySelectorAll(".service-card").forEach((card) => {
-    card.classList.toggle("is-selected", card.dataset.id === service.id);
+    const selected = card.dataset.id === service.id;
+    card.classList.toggle("is-selected", selected);
+    const input = card.querySelector('input[name="service"]');
+    if (input) input.checked = selected;
   });
 
   syncExtrasPanel();
   syncSundayNote();
   updateChosenService();
 
-  const addressField = $("address-field");
-  addressField.hidden = service.mode !== "home";
-  $("address").required = service.mode === "home";
+  syncAddressField();
 
   // Conservar fecha y horario si siguen válidos; si no, limpiar horario.
   if (state.date) {
@@ -1014,9 +967,14 @@ function selectService(service) {
   updatePreview();
   if (state.date && !membership) loadRemoteAvailability(state.date);
 
-  // Elegir un servicio nunca salta de paso solo: el cliente avanza con su
-  // botón "Continuar" (al paso 3 si ya quedaron fecha y horario).
-  setStep(1, { focus: false });
+  // La membresía no usa calendario: al elegirla se va directo a cargar los
+  // datos (nombre y apellido) y se coordina por WhatsApp. Los cortes esperan
+  // en el paso 1 a que se elijan los extras.
+  if (membership) {
+    setStep(3);
+  } else {
+    setStep(1, { focus: false });
+  }
 }
 
 /* Paso 2 — calendario */
@@ -1248,7 +1206,7 @@ function validateDetails() {
     showError("name", "Escribí tu nombre y apellido (mínimo 2 caracteres).");
     ok = false;
   }
-  if (state.service?.mode === "home") {
+  if (state.service && serviceMode() === "home") {
     const address = $("address").value.trim();
     if (address.length < 5 || address.length > 180) {
       showError(
@@ -1294,7 +1252,7 @@ function validateDetails() {
 function buildMessage() {
   const lines = [
     `Hola JC BARBER, quiero solicitar un turno.`,
-    `Servicio: ${serviceName()} (${state.service.place}).`,
+    `Servicio: ${serviceName()} (${servicePlace()}).`,
   ];
   if (isMembership()) {
     lines.push(`Fecha y hora: a coordinar por WhatsApp`);
@@ -1303,7 +1261,7 @@ function buildMessage() {
     lines.push(`Hora preferida: ${state.time}`);
   }
   lines.push(`Nombre: ${$("name").value.trim()}`);
-  if (state.service.mode === "home") {
+  if (serviceMode() === "home") {
     lines.push(`Domicilio: ${$("address").value.trim()}`);
   }
   lines.push("Quedo a la espera de confirmar disponibilidad. ¡Gracias!");
@@ -1417,9 +1375,6 @@ $("service-continue").addEventListener("click", () => {
   if (state.date && state.time) setStep(3);
   else setStep(2);
 });
-
-// La membresía omite el calendario y va directo al paso 3.
-$("membership-continue").addEventListener("click", () => setStep(3));
 
 $("calendar-prev").addEventListener("click", () => {
   calendarState.view = addMonths(calendarState.view, -1);
