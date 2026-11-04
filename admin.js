@@ -20,7 +20,7 @@ const SNAPSHOT_DAYS = 365;
 const PARTIAL_BLOCK_MINUTES = 45;
 
 const SUGGESTED_SERVICE_PRICES = {
-  "corte general": 18000,
+  "corte general": 20000,
   "corte a domicilio": 30000,
   barba: 10000,
   "perfilado de cejas": 8000,

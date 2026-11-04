@@ -22,7 +22,7 @@ const SERVICES = [
   {
     id: "corte-general",
     name: "Corte general",
-    amount: 18000,
+    amount: 20000,
     durationMin: 30,
     mode: "local",
     place: "En Monkey",
@@ -104,6 +104,7 @@ const isValidAmount = (value) =>
 // valores exactos para que el catálogo no revierta los precios confirmados;
 // cualquier otro importe que guarde el panel sigue mandando.
 const LEGACY_AMOUNTS = {
+  "corte-general": 18000,
   "corte-domicilio": 30000,
   "membresia-2": 30000,
 };

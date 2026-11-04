@@ -5,7 +5,7 @@ const HORIZON_DAYS = 90;
 const LOCALE = 'es-AR';
 
 const SERVICES = [
-  { id: 'corte-general', name: 'Corte general', price: '$18.000', duration: '30 min', mode: 'local', details: 'Local' },
+  { id: 'corte-general', name: 'Corte general', price: '$20.000', duration: '30 min', mode: 'local', details: 'Local' },
   { id: 'barba', name: 'Barba', price: '$10.000', duration: '30 min', mode: 'local', details: 'Local' },
   { id: 'perfilado-cejas', name: 'Perfilado de cejas', price: '$8.000', duration: '30 min', mode: 'local', details: 'Local' },
   { id: 'corte-domicilio', name: 'Corte a domicilio', price: '$20.000', duration: '45 min', mode: 'domicilio', details: 'Incluye barba y perfilado de cejas' },
