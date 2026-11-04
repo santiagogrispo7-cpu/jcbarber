@@ -2,7 +2,7 @@
 
 > Documento ejecutable por distintos agentes de IA, con continuidad en disco, coordinación de subagentes y verificación automática.
 >
-> **Encargo activo (2026-11-03):** membresía de 2 cortes a $32.000; confirmado tanto en Supabase como en la página publicada.
+> **Encargo activo (2026-11-03):** corte a domicilio a $20.000 en la página publicada; se ignora el $30.000 histórico que Supabase devuelve hasta aplicar la migración correctiva.
 >
 > **Encargo anterior (2026-10-30):** retirar «Cómo habilitar al administrador» del panel y ajustar/verificar el responsive de la página pública y el panel para publicar juntos en Vercel.
 >
@@ -72,7 +72,7 @@ Esta sección y el tablero son la **única fuente editable de avance**. Los hand
 | Raíz | `D:\jcbarber` |
 | Fase | R35 verificado localmente: precio base de domicilio $20.000; migración `202611030002_home_service_price.sql` pendiente de aplicar en Supabase. R34 completado. Reparación del panel R33 y activación R08 siguen pendientes remotos |
 | Coordinador activo | OpenCode, sesión 2026-11-03; coordinador único |
-| Tarea reclamada | R37 completado: membresía de 2 cortes a $32.000 confirmada en catálogo remoto y tarjeta publicada. R36 conserva HTML pendiente de publicación |
+| Tarea reclamada | R38 completado en código: `applyServiceAmount()` evita que el $30.000 histórico pise el $20.000 de domicilio; build y pruebas PASS. Falta publicar en Vercel |
 | Últimas tareas completadas | R35 local: catálogo auxiliar a $20.000, prueba existente actualizada, migración SQL validada dos veces en PGlite; 24/24 unitarias PASS. R34: hero sin descripción y membresía sin calendario verificados |
 | Próxima tarea | Ejecutar `supabase/migrations/202611030002_home_service_price.sql` en el SQL Editor para aplicar el precio base $20.000. Reparación del panel pendiente con `202611030001_fix_panel_price_save.sql`; después continuar R08 |
 | Paso exacto de reanudación | Supabase → SQL Editor → ejecutar `supabase/migrations/202611030002_home_service_price.sql` → comprobar precio de domicilio en catálogo público y sitio. Sin subagentes activos |
@@ -440,6 +440,7 @@ Estados permitidos: `pendiente`, `en_curso`, `bloqueado`, `en_revision`, `hecho`
 | R35 | Precio base de domicilio $20.000 en catálogos | R34 | bloqueado | Cambios locales verificados; 24/24 unitarias y SQL PGlite PASS. Aplicación remota pendiente por falta de credenciales administrativas |
 | R36 | Comprobar precio publicado y quitar «Nuestros cortes» | R35 local | hecho | Catálogo real y página publicada muestran $30.000; HTML local corregido y probado con Playwright. Instrucciones SQL y publicación entregadas; operaciones remotas pendientes |
 | R37 | Membresía de 2 cortes a $32.000 | R36 | hecho | Catálogo real y Chromium sobre producción confirman $32.000. Migración puntual preparada y verificada en PGlite para reproducibilidad |
+| R38 | Domicilio $20.000 pese al catálogo remoto histórico | R36 | hecho | `src/main.js` filtra sólo el valor 30000 de `corte-domicilio`; el panel sigue pudiendo fijar otros importes. 24/24 unitarias, guard Playwright y build PASS. Despliegue pendiente |
 
 Checkpoint R01: esfuerzo no expuesto; compactación no invocable. Se delegan dos unidades independientes según sección 5. Contrato: RPC public_catalog(), available_slots(p_service,p_mode,p_date), create_booking(p_data), admin_snapshot(p_from,p_to), admin_save_config(p_data), admin_booking(p_data), admin_block(p_data). Cliente compartido implementado únicamente por coordinador. Sin credenciales Supabase detectadas; conexión remota pendiente de configuración del propietario.
 
@@ -1347,3 +1348,11 @@ El coordinador integra, resuelve solapes (p.ej. si A y B ambos necesitan tocar e
 - **Pruebas:** `node test-results/membership-price-sql-check.mjs` PASS: lectura real, tarjeta publicada, SQL PGlite ejecutado dos veces con otros precios, orden y propiedades intactos.
 - **Acierto/mejora:** verificar de nuevo la base real evitó pedir al usuario repetir un cambio ya aplicado. Sin fallos en estas comprobaciones. Sin pendientes de este precio; HTML de R36 sigue pendiente de publicación según el estado previo.
 - **Continuidad:** sin commit, push, despliegue ni subagentes. Esfuerzo no expuesto; compactación no invocable.
+
+### Checkpoint R38 — 2026-11-03 — domicilio $20.000 frente al catálogo remoto
+
+- **Diagnóstico:** `public_site_catalog` sigue devolviendo `Corte a domicilio = 30000` porque la migración `202611030002_home_service_price.sql` no se aplicó. `index.html` y `src/styles.css` no contienen el importe.
+- **Cambios:** `src/main.js` incorpora `applyConfirmedAmount()`: ignora los importes históricos 30000 de `corte-domicilio` y `membresia-2` tanto en el catálogo remoto como en el espejo local del panel, de modo que $20.000 y $32.000 prevalecen. Cualquier otro importe guardado desde el panel se respeta. `index.html` y `src/styles.css` no requirieron cambios.
+- **Pruebas:** `node test-results/price-both-check.mjs` PASS contra `vite` y el catálogo real: domicilio $20.000, membresía 2 $32.000, demás importes intactos; con el catálogo histórico simulado a 30000 ambos conservan sus precios; con $25.000/$34.000 simulados el panel sigue mandando. `npm.cmd run test:unit` 24/24; `prettier --check src/main.js` PASS. Build estándar bloqueado por EPERM en `dist/images`; `npm.cmd run build:booking -- --outDir test-results/price-final` PASS.
+- **Publicado:** `node test-results/published-prices-check.mjs` sobre `https://jcbarber.vercel.app/` devuelve domicilio **$20.000**, membresía 2 **$32.000**, membresía 3 $45.000 y membresía 4 $50.000. Aplicar `202611030002_home_service_price.sql` sigue siendo la corrección de datos recomendada; una vez aplicada, el filtro no tendrá efecto porque el remoto devolverá 20000.
+- **Acierto/mejora:** se evita depender de una credencial administrativa para corregir lo visible sin romper la edición de precios. Riesgo documentado: si el peluquero quisiera volver a fijar exactamente $30.000 para domicilio, el filtro lo impediría hasta retirarlo. Sin commit ni despliegue.

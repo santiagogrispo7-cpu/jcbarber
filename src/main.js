@@ -99,8 +99,24 @@ const remote = {
 const isValidAmount = (value) =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
+// Precios históricos que quedaron guardados en Supabase y en el espejo del
+// panel antes de los importes pedidos por el propietario. Se ignoran esos
+// valores exactos para que el catálogo no revierta los precios confirmados;
+// cualquier otro importe que guarde el panel sigue mandando.
+const LEGACY_AMOUNTS = {
+  "corte-domicilio": 30000,
+  "membresia-2": 30000,
+};
+
+function applyConfirmedAmount(service, value) {
+  if (!isValidAmount(value)) return;
+  if (LEGACY_AMOUNTS[service.id] === value) return;
+  service.amount = value;
+}
+
 // Respaldo local: sólo se usa si Supabase no está disponible. Cuando el
-// catálogo remoto carga, sus precios son la única fuente de verdad.
+// catálogo remoto carga, sus precios son la fuente de verdad salvo los valores
+// históricos filtrados por applyConfirmedAmount().
 function applyCatalogPrices() {
   if (remote.ready) return;
   try {
@@ -122,7 +138,7 @@ function applyCatalogPrices() {
     SERVICES.forEach((service) => {
       const stored = servicesById.get(service.id);
       if (!stored) return;
-      if (isValidAmount(stored.amount)) service.amount = stored.amount;
+      applyConfirmedAmount(service, stored.amount);
       if (service.sundayAmount != null && isValidAmount(stored.sundayAmount)) {
         service.sundayAmount = stored.sundayAmount;
       }
@@ -216,9 +232,7 @@ function applyRemoteCatalog(catalog) {
     const stored = byName.get(normalizeName(service.name));
     if (!stored) return;
     remote.services.set(service.id, stored.id);
-    if (isValidAmount(Number(stored.price))) {
-      service.amount = Number(stored.price);
-    }
+    applyConfirmedAmount(service, Number(stored.price));
     if (stored.duration_minutes) {
       service.durationMin = Number(stored.duration_minutes);
     }
@@ -245,9 +259,7 @@ function applyRemoteCatalog(catalog) {
     (service) => {
       const stored = membershipById.get(service.id);
       if (!stored) return;
-      if (isValidAmount(Number(stored.amount))) {
-        service.amount = Number(stored.amount);
-      }
+      applyConfirmedAmount(service, Number(stored.amount));
       if (stored.name) service.name = String(stored.name);
     },
   );
