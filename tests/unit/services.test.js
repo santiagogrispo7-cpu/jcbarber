@@ -31,12 +31,12 @@ test("WhatsApp local incluye servicio y precio, sin datos de domicilio residuale
   assert.match(message, /Local: AVENIDA SAN MARTIN 743, Baradero/);
   assert.doesNotMatch(message, /Domicilio anterior|Domicilio:|Localidad:|Comentarios:/);
 });
-test("WhatsApp domicilio usa $30.000 e incluye barba y perfilado de cejas", () => {
+test("WhatsApp domicilio usa $20.000 e incluye barba y perfilado de cejas", () => {
   const message = buildWhatsAppMessage({ service: "home", name: "Ana Prueba", date: "2026-10-22", time: "09:00", address: "Calle de Prueba 123, Baradero" });
   assert.match(message, /Servicio: Corte a domicilio/);
-  assert.match(message, /Precio: \$\s?30\.000/);
+  assert.match(message, /Precio: \$\s?20\.000/);
   assert.match(message, /45 minutos/);
   assert.match(message, /Incluye barba y perfilado de cejas\./);
   assert.match(message, /Domicilio: Calle de Prueba 123, Baradero/);
-  assert.doesNotMatch(message, /20\.000|Local:/);
+  assert.doesNotMatch(message, /30\.000|Local:/);
 });

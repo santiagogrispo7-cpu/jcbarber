@@ -2,7 +2,7 @@
 
 > Documento ejecutable por distintos agentes de IA, con continuidad en disco, coordinación de subagentes y verificación automática.
 >
-> **Encargo activo (2026-11-02):** retirar la foto de certificados del carrusel, habilitar las membresías en el local y a domicilio, y reducir las tarjetas de servicios en el celular. Sobre `index.html`, `src/styles.css` y `src/main.js`; el panel no se modifica.
+> **Encargo activo (2026-11-03):** membresía de 2 cortes a $32.000; confirmado tanto en Supabase como en la página publicada.
 >
 > **Encargo anterior (2026-10-30):** retirar «Cómo habilitar al administrador» del panel y ajustar/verificar el responsive de la página pública y el panel para publicar juntos en Vercel.
 >
@@ -70,12 +70,12 @@ Esta sección y el tablero son la **única fuente editable de avance**. Los hand
 | Fecha del relevamiento inicial | 2026-10-16 |
 | Versión del plan | 1.0 |
 | Raíz | `D:\jcbarber` |
-| Fase | R34 completado en código: hero sin el párrafo descriptivo y membresías sin calendario (sólo datos y WhatsApp). R33 dejó la migración `202611030001_fix_panel_price_save.sql` validada pero pendiente de aplicar en el Supabase real. Activación de URL pública, SMTP e invitación real siguen en R08 |
+| Fase | R35 verificado localmente: precio base de domicilio $20.000; migración `202611030002_home_service_price.sql` pendiente de aplicar en Supabase. R34 completado. Reparación del panel R33 y activación R08 siguen pendientes remotos |
 | Coordinador activo | OpenCode, sesión 2026-11-03; coordinador único |
-| Tarea reclamada | R34: quitar el texto descriptivo del hero y ocultar el calendario al elegir membresía. Archivos: `index.html`, `src/styles.css`, `src/main.js` |
-| Últimas tareas completadas | R34: eliminado `.hero-description` y sus estilos; `setStep()` oculta `#step-2` cuando el servicio es membresía y mantiene el salto directo al registro. 17/17 comprobaciones de navegador y 24/24 unitarias PASS. R33: migración de reparación del guardado de precios validada en PGlite |
-| Próxima tarea | Ejecutar `supabase/migrations/202611030001_fix_panel_price_save.sql` en el SQL Editor del proyecto `afpfrhiebespuaiwjfmp` y reintentar “Guardar precios” en `/admin/`. Después continuar R08 (URL pública, SMTP, invitación real) |
-| Paso exacto de reanudación | Supabase → SQL Editor → pegar el contenido de `supabase/migrations/202611030001_fix_panel_price_save.sql` → Run. Verificar `notify pgrst` y reintentar el panel. Prueba del flujo de membresía: `node test-results/membership-quick-check.mjs` con `python -m http.server 4173`. Sin subagentes activos |
+| Tarea reclamada | R37 completado: membresía de 2 cortes a $32.000 confirmada en catálogo remoto y tarjeta publicada. R36 conserva HTML pendiente de publicación |
+| Últimas tareas completadas | R35 local: catálogo auxiliar a $20.000, prueba existente actualizada, migración SQL validada dos veces en PGlite; 24/24 unitarias PASS. R34: hero sin descripción y membresía sin calendario verificados |
+| Próxima tarea | Ejecutar `supabase/migrations/202611030002_home_service_price.sql` en el SQL Editor para aplicar el precio base $20.000. Reparación del panel pendiente con `202611030001_fix_panel_price_save.sql`; después continuar R08 |
+| Paso exacto de reanudación | Supabase → SQL Editor → ejecutar `supabase/migrations/202611030002_home_service_price.sql` → comprobar precio de domicilio en catálogo público y sitio. Sin subagentes activos |
 | Bloqueos del alcance actual | El SQL no puede aplicarse desde esta sesión: no hay contraseña de base, token de Management API ni `service_role`. El panel ya muestra el código y mensaje reales del error para confirmar la causa tras aplicar la migración |
 | Incidencia de entorno | EPERM al reutilizar `test-results/admin-invitation-release/images`, además del bloqueo histórico de `dist/images`. Build/portable y smoke aprobados en `test-results/`. No se modificaron permisos |
 | Node / npm detectados | Node `v24.19.0`; npm `11.17.0` vía `npm.cmd` |
@@ -437,6 +437,9 @@ Estados permitidos: `pendiente`, `en_curso`, `bloqueado`, `en_revision`, `hecho`
 | R27 | Alta por invitación y recuperación de contraseña del peluquero | R26 | hecho | OpenCode 2026-10-30; D36; 20 regresiones + 24 nuevas, axe AA, build/portable y smoke final. Activación remota pendiente en R08 |
 | R28 | Panel sin ayuda de habilitación y responsive público/privado listo para publicar | R27 | en_curso | OpenCode 2026-10-30; diagnóstico de layouts, eliminación coordinada de HTML/JS/CSS, pruebas y build pendientes |
 | R30 | Carrusel sin la foto de certificados, membresías en local y domicilio y servicios compactos en celular | R29 | hecho | OpenCode 2026-11-02; `index.html`, `src/styles.css`, `src/main.js`; D38; `test-results/client-membership-check.mjs` 25/25, unitarias 24/24 y build PASS |
+| R35 | Precio base de domicilio $20.000 en catálogos | R34 | bloqueado | Cambios locales verificados; 24/24 unitarias y SQL PGlite PASS. Aplicación remota pendiente por falta de credenciales administrativas |
+| R36 | Comprobar precio publicado y quitar «Nuestros cortes» | R35 local | hecho | Catálogo real y página publicada muestran $30.000; HTML local corregido y probado con Playwright. Instrucciones SQL y publicación entregadas; operaciones remotas pendientes |
+| R37 | Membresía de 2 cortes a $32.000 | R36 | hecho | Catálogo real y Chromium sobre producción confirman $32.000. Migración puntual preparada y verificada en PGlite para reproducibilidad |
 
 Checkpoint R01: esfuerzo no expuesto; compactación no invocable. Se delegan dos unidades independientes según sección 5. Contrato: RPC public_catalog(), available_slots(p_service,p_mode,p_date), create_booking(p_data), admin_snapshot(p_from,p_to), admin_save_config(p_data), admin_booking(p_data), admin_block(p_data). Cliente compartido implementado únicamente por coordinador. Sin credenciales Supabase detectadas; conexión remota pendiente de configuración del propietario.
 
@@ -1278,6 +1281,25 @@ El coordinador integra, resuelve solapes (p.ej. si A y B ambos necesitan tocar e
 - **Pendientes / fuera de alcance:** el panel `admin.js` conserva `DEFAULT_MEMBERSHIPS` con $30.000 para la 2 cortes; si el peluquero guarda precios desde el panel puede volver a escribir ese importe en el espejo local del sitio. Se dejó intacto por el alcance (sólo los tres archivos pedidos). Sin commit, push ni despliegue.
 - **Continuidad:** sin subagentes activos; archivos tocados: `index.html`, `src/styles.css`, `src/main.js`, este plan y `test-results/membership-quick-check.mjs` (gitignored). Esfuerzo no expuesto; compactación no invocable.
 
+### Checkpoint R36 — 2026-11-03 — precio publicado y enlaces «Nuestros cortes»
+
+- **Dónde quedó:** consulta real de `public_site_catalog` HTTP 200 devuelve `Corte a domicilio` con `price: 30000`. Chromium confirma $30.000 en `https://jcbarber.vercel.app/`. Se requiere ejecutar `202611030002_home_service_price.sql` desde SQL Editor; no se dispone de acceso administrativo remoto en esta sesión.
+- **Cambios:** eliminados el enlace «Nuestros cortes» del menú y «Mirá nuestros cortes» del hero en `index.html`. Se conserva el trabajo previo preparado en staging por el usuario. El precio base local ya está en $20.000 y la edición futura sigue gobernada por Supabase.
+- **Pruebas:** `node test-results/published-price-check.mjs` PASS: diagnóstico real remoto; navegador local con respuesta de catálogo simulando sólo el precio corregido muestra $20.000, sin enlaces retirados, Continuar abre paso 2, sin desborde a 320/390/1440 y sin errores JS. Esta simulación no escribe en Supabase.
+- **Pendientes exactos:** propietario ejecuta el SQL y verifica `name, price`; recarga la página publicada. Para retirar los enlaces también online, publicar el `index.html` actualizado mediante el flujo Git/Vercel de la rama `develop`.
+- **Aciertos:** distinguido el precio remoto del valor de respaldo; confirmado el problema directamente en producción sin sobrescribir la configuración editable del panel.
+- **Fallos y mejoras:** el primer diagnóstico inline falló por comillas de PowerShell; se resolvió con un script `.mjs`. Formato del cierre del enlace ajustado tras aviso de Prettier. No se ejecutaron commit, push ni despliegue. Esfuerzo no expuesto; sin subagentes ni compactación invocable.
+
+### Checkpoint R35 — 2026-11-03 — precio base de domicilio $20.000
+
+- **Pedido y decisión:** precio base $20.000. Se conserva el precio dominical explícito de D25 ($30.000), al no solicitarse cambiar esa excepción.
+- **Diagnóstico:** `index.html` carga `src/main.js`, cuyo `amount` de domicilio ya es 20000; el catálogo remoto reemplaza ese valor. La migración histórica de octubre lo dejó en 30000. HTML y CSS no contienen el importe.
+- **Cambios:** `src/services.js` alineado a 20000 y prueba de WhatsApp existente actualizada. Nueva migración `supabase/migrations/202611030002_home_service_price.sql` ajusta el servicio persistido con bloqueo de agenda, conservando reservas históricas y edición futura desde el panel.
+- **Pruebas:** `npm.cmd run test:unit` 24/24 PASS; `node test-results/home-price-check.mjs` PASS en PGlite (SQL ejecutado dos veces, domicilio 20000, corte general 18000 e histórico 30000); `git diff --check` sin errores de whitespace.
+- **Pendiente / bloqueo:** aplicar la nueva migración desde SQL Editor de Supabase y comprobar el catálogo remoto. No se dispone de credenciales administrativas para hacerlo desde esta sesión. No se afirma que el sitio publicado ya cambió.
+- **Acierto y mejora:** corregir la fuente persistida evita fijar el precio en JavaScript e impedir futuros cambios del peluquero. La comprobación remota queda explícita en el siguiente paso.
+- **Continuidad:** sin subagentes, commit ni despliegue. Esfuerzo no expuesto; compactación no invocable.
+
 ### Checkpoint R32 — 2026-11-03 — hero con una sola foto y membresía a $32.000
 
 - **Instrucción del usuario:** reemplazar todas las imágenes que pasan solas por una única imagen `fotobarber.jpeg` y cambiar el precio de la membresía de $30.000 a $32.000. Archivos: `index.html`, `src/styles.css`, `src/main.js`; se alineó también el precio sugerido del panel.
@@ -1317,3 +1339,11 @@ El coordinador integra, resuelve solapes (p.ej. si A y B ambos necesitan tocar e
 - **Verificaciones:** `node test-results/membership-quick-check.mjs` **17/17 PASS** sobre `python -m http.server 4173` (Playwright/Chromium 1440): sin `.hero-description`, sin overflow, membresía $32.000, paso 3 visible, nombre visible, `#step-2` y `#calendar` ocultos, WhatsApp con “a coordinar por WhatsApp”, sin dirección y sin errores de consola. `npm.cmd run test:unit` **24/24 PASS**. `prettier --check index.html src/styles.css src/main.js` PASS; `node --check src/main.js` PASS.
 - **Pendientes / fuera de alcance:** sin commit, push ni despliegue. El `<title>` y la meta descripción conservan referencias al servicio a domicilio. El flujo normal de cortes sigue mostrando el calendario en el paso 3 como paso completado.
 - **Continuidad:** sin subagentes activos; archivos tocados: `index.html`, `src/styles.css`, `src/main.js`, este plan y `test-results/membership-quick-check.mjs` (gitignored). Esfuerzo no expuesto; compactación no invocable.
+
+### Checkpoint R37 — 2026-11-03 — membresía de 2 cortes $32.000 confirmada
+
+- **Resultado:** el precio ya era 32000 en `src/main.js`. La consulta real de `public_site_catalog` confirma `membresia-2.amount = 32000`; Chromium comprueba que `https://jcbarber.vercel.app/` muestra **$32.000** en la tarjeta. No hace falta una acción adicional en Supabase para este pedido.
+- **Cambios:** nueva migración puntual `202611030003_membership_two_price.sql` deja reproducible el importe, preservando orden y otros campos del JSON. No se ejecutó remotamente porque ya está correcto. Cambios previos del usuario preservados.
+- **Pruebas:** `node test-results/membership-price-sql-check.mjs` PASS: lectura real, tarjeta publicada, SQL PGlite ejecutado dos veces con otros precios, orden y propiedades intactos.
+- **Acierto/mejora:** verificar de nuevo la base real evitó pedir al usuario repetir un cambio ya aplicado. Sin fallos en estas comprobaciones. Sin pendientes de este precio; HTML de R36 sigue pendiente de publicación según el estado previo.
+- **Continuidad:** sin commit, push, despliegue ni subagentes. Esfuerzo no expuesto; compactación no invocable.

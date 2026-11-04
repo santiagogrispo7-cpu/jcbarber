@@ -4,7 +4,7 @@ export const services = Object.freeze([
   { id: "general", name: "Corte general", mode: "local", price: 18000, duration: 30, description: "Corte de pelo tradicional" },
   { id: "beard", name: "Barba", mode: "local", price: 10000, duration: 10, description: "Arreglo y perfilado de barba" },
   { id: "brows", name: "Perfilado de cejas", mode: "local", price: 8000, duration: 5, description: "Diseño y perfilado de cejas" },
-  { id: "home", name: "Corte a domicilio", mode: "home", price: 30000, duration: 45, description: "Incluye barba y perfilado de cejas." },
+  { id: "home", name: "Corte a domicilio", mode: "home", price: 20000, duration: 45, description: "Incluye barba y perfilado de cejas." },
 ]);
 export const formatPrice = (value) => new Intl.NumberFormat("es-AR", {
   style: "currency", currency: "ARS", maximumFractionDigits: 0,
