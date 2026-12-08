@@ -38,35 +38,6 @@ const SERVICES = [
     place: "A domicilio",
     details: "Incluye barba y perfilado de cejas",
   },
-  // Membresías: válidas en el local y a domicilio, se abonan del 1 al 5 y los
-  // turnos del mes se coordinan por WhatsApp (sin fecha fija en el formulario).
-  {
-    id: "membresia-2",
-    type: "membership",
-    name: "Membresía 2 cortes",
-    amount: 32000,
-    mode: "both",
-    place: "Monkey y a domicilio",
-    details: "Al mes, se abona del 1 al 5",
-  },
-  {
-    id: "membresia-3",
-    type: "membership",
-    name: "Membresía 3 cortes",
-    amount: 45000,
-    mode: "both",
-    place: "Monkey y a domicilio",
-    details: "Al mes, se abona del 1 al 5",
-  },
-  {
-    id: "membresia-4",
-    type: "membership",
-    name: "Membresía 4 cortes",
-    amount: 50000,
-    mode: "both",
-    place: "Monkey y a domicilio",
-    details: "Al mes, se abona del 1 al 5",
-  },
 ];
 
 // Extras del corte general: se ofrecen como complemento, no como servicios
@@ -106,7 +77,6 @@ const isValidAmount = (value) =>
 const LEGACY_AMOUNTS = {
   "corte-general": 18000,
   "corte-domicilio": 30000,
-  "membresia-2": 30000,
 };
 
 function applyConfirmedAmount(service, value) {
@@ -250,21 +220,6 @@ function applyRemoteCatalog(catalog) {
     }
   });
 
-  const memberships = Array.isArray(catalog.memberships)
-    ? catalog.memberships
-    : [];
-  const membershipById = new Map(
-    memberships.map((membership) => [membership.id, membership]),
-  );
-  SERVICES.filter((service) => service.type === "membership").forEach(
-    (service) => {
-      const stored = membershipById.get(service.id);
-      if (!stored) return;
-      applyConfirmedAmount(service, Number(stored.amount));
-      if (stored.name) service.name = String(stored.name);
-    },
-  );
-
   remote.slots.clear();
   remote.errors.clear();
   remote.loading.clear();
@@ -317,12 +272,7 @@ function availabilityKey(date) {
 }
 
 async function loadRemoteAvailability(date) {
-  if (
-    !remote.configured ||
-    !remote.enabled ||
-    !state.service ||
-    isMembership()
-  ) {
+  if (!remote.configured || !remote.enabled || !state.service) {
     return;
   }
   const serviceId = remote.services.get(state.service.id);
@@ -389,7 +339,7 @@ async function refreshRemoteData() {
   renderCalendar();
   renderTimeSlots();
   updatePreview();
-  if (state.date && !isMembership()) {
+  if (state.date) {
     await loadRemoteAvailability(state.date);
   }
 }
@@ -631,16 +581,8 @@ const $ = (id) => document.getElementById(id);
 
 /* Servicio elegido = tarjeta base + extras tildados (sólo corte general). */
 
-function isMembership() {
-  return state.service?.type === "membership";
-}
-
-// Las membresías valen en el local y a domicilio: no piden dirección ni eligen
-// modalidad en el formulario, todo se coordina por WhatsApp. Los cortes
-// conservan su modo fijo.
 function serviceMode() {
   if (!state.service) return "";
-  if (isMembership()) return "";
   return state.service.mode;
 }
 
@@ -683,7 +625,7 @@ function serviceName() {
 }
 
 // Domicilio: $20.000 de lunes a sábado y $30.000 los domingos (según la fecha
-// elegida); las membresías tienen precio fijo.
+// elegida).
 function serviceAmount() {
   if (!state.service) return 0;
   if (state.service.sundayAmount && isSunday(state.date)) {
@@ -707,21 +649,14 @@ function serviceDuration() {
 function setStep(n, { focus = true } = {}) {
   state.step = n;
   for (let i = 1; i <= 3; i += 1) {
-    // La membresía se coordina por WhatsApp: el paso 2 (calendario y horarios)
-    // no debe aparecer aunque se avance directo al paso 3.
-    const hideCalendar = i === 2 && isMembership();
-    $(`step-${i}`).hidden = i > n || hideCalendar;
+    $(`step-${i}`).hidden = i > n;
     const tab = $(`step-tab-${i}`);
     tab.classList.toggle("is-active", i === n);
     tab.classList.toggle("is-done", i < n);
-    // Cada tab es un botón para volver a un paso ya completado. La membresía
-    // no usa calendario: el paso 2 queda inaccesible.
     const canGo =
       i < n ||
-      (i === 2 && !!state.service && !isMembership()) ||
-      (i === 3 &&
-        !!state.service &&
-        (isMembership() || !!(state.date && state.time)));
+      (i === 2 && !!state.service) ||
+      (i === 3 && !!state.service && !!(state.date && state.time));
     tab.disabled = !canGo;
     tab.setAttribute("aria-current", i === n ? "step" : "false");
   }
@@ -783,9 +718,8 @@ function serviceCard(service) {
 
   const meta = document.createElement("span");
   meta.className = "service-card-meta";
-  const isMembershipCard = service.type === "membership";
 
-  if (!isMembershipCard && service.durationMin != null) {
+  if (service.durationMin != null) {
     const durationRow = document.createElement("span");
     durationRow.className = "service-card-meta-row";
     durationRow.append(
@@ -795,7 +729,7 @@ function serviceCard(service) {
     meta.append(durationRow);
   }
 
-  if (!isMembershipCard && service.place) {
+  if (service.place) {
     const placeRow = document.createElement("span");
     placeRow.className = "service-card-meta-row";
     if (service.mode === "home") {
@@ -806,7 +740,7 @@ function serviceCard(service) {
     meta.append(placeRow);
   }
 
-  if (!isMembershipCard && service.details) {
+  if (service.details) {
     const details = document.createElement("span");
     details.className = "service-card-details";
     details.textContent = service.details;
@@ -837,16 +771,10 @@ function serviceCard(service) {
   return card;
 }
 
-// Dos grillas en el paso 1: servicios sueltos y membresías (sólo domicilio).
 function renderServices() {
   const grid = $("service-cards");
-  const memberships = $("membership-cards");
   grid.innerHTML = "";
-  memberships.innerHTML = "";
-  SERVICES.forEach((service) => {
-    const target = service.type === "membership" ? memberships : grid;
-    target.append(serviceCard(service));
-  });
+  SERVICES.forEach((service) => grid.append(serviceCard(service)));
 }
 
 function renderExtras() {
@@ -890,10 +818,8 @@ function syncExtras() {
 
 function syncExtrasPanel() {
   const isCut = state.service?.id === "corte-general";
-  const membership = isMembership();
   $("service-extras").hidden = !isCut;
-  // "Continuar" acompaña a los dos cortes; la membresía salta sola al paso 3.
-  $("service-continue").hidden = !state.service || membership;
+  $("service-continue").hidden = !state.service;
   $("extra-chips")
     .querySelectorAll("input")
     .forEach((input) => {
@@ -911,11 +837,6 @@ function updateChosenService() {
   }
   const price = formatPrice(serviceAmount());
   const base = `Servicio elegido: ${serviceName()} · ${price}`;
-  if (isMembership()) {
-    $("chosen-service").textContent =
-      `${base} · ${servicePlace()} · A coordinar por WhatsApp`;
-    return;
-  }
   $("chosen-service").textContent = `${base} · ${serviceDuration()}`;
 }
 
@@ -947,12 +868,8 @@ function deselectService() {
 function selectService(service) {
   state.service = service;
   const isCut = service.id === "corte-general";
-  const membership = service.type === "membership";
   if (!isCut) state.extras = [];
-  if (membership) {
-    // La membresía no usa calendario: se limpia cualquier fecha elegida.
-    clearDate();
-  } else if (service.mode === "local" && isSunday(state.date)) {
+  if (service.mode === "local" && isSunday(state.date)) {
     // Los domingos la peluquería está cerrada: ese día sólo hay domicilio.
     clearDate();
   }
@@ -978,16 +895,8 @@ function selectService(service) {
   renderCalendar();
   renderTimeSlots();
   updatePreview();
-  if (state.date && !membership) loadRemoteAvailability(state.date);
-
-  // La membresía no usa calendario: al elegirla se va directo a cargar los
-  // datos (nombre y apellido) y se coordina por WhatsApp. Los cortes esperan
-  // en el paso 1 a que se elijan los extras.
-  if (membership) {
-    setStep(3);
-  } else {
-    setStep(1, { focus: false });
-  }
+  if (state.date) loadRemoteAvailability(state.date);
+  setStep(1, { focus: false });
 }
 
 /* Paso 2 — calendario */
@@ -1077,7 +986,7 @@ function selectDate(date) {
   updateChosenService();
   syncExtrasPanel();
   updatePreview();
-  if (!isMembership()) loadRemoteAvailability(date);
+  loadRemoteAvailability(date);
   // Al cambiar la fecha se pierde el horario: volver al paso 2.
   if (state.step === 3) setStep(2);
 }
@@ -1087,7 +996,7 @@ function syncTimesSchedule() {
   const schedule = modeSchedule();
   $("times-duration").textContent = `Turnos de ${schedule.stepMin} minutos.`;
   const node = $("times-schedule");
-  if (!state.service || isMembership()) {
+  if (!state.service) {
     node.hidden = true;
     node.textContent = "";
     return;
@@ -1176,11 +1085,6 @@ function updatePreview() {
   $("preview-price").textContent = state.service
     ? formatPrice(serviceAmount())
     : "—";
-  if (isMembership()) {
-    $("preview-date").textContent = "A coordinar por WhatsApp";
-    $("preview-time").textContent = "A coordinar por WhatsApp";
-    return;
-  }
   $("preview-date").textContent = state.date ? formatLong(state.date) : "—";
   $("preview-time").textContent = state.time
     ? `${state.time} (hora de Argentina)`
@@ -1233,8 +1137,6 @@ function validateDetails() {
   if (!state.service) {
     $("form-status").textContent = missing;
     ok = false;
-  } else if (isMembership()) {
-    // La membresía no tiene fecha fija: se coordina por WhatsApp.
   } else if (!state.date || !state.time) {
     $("form-status").textContent = missing;
     ok = false;
@@ -1267,12 +1169,8 @@ function buildMessage() {
     `Hola JC BARBER, quiero solicitar un turno.`,
     `Servicio: ${serviceName()} (${servicePlace()}).`,
   ];
-  if (isMembership()) {
-    lines.push(`Fecha y hora: a coordinar por WhatsApp`);
-  } else {
-    lines.push(`Fecha preferida: ${formatShort(state.date)}`);
-    lines.push(`Hora preferida: ${state.time}`);
-  }
+  lines.push(`Fecha preferida: ${formatShort(state.date)}`);
+  lines.push(`Hora preferida: ${state.time}`);
   lines.push(`Nombre: ${$("name").value.trim()}`);
   if (serviceMode() === "home") {
     lines.push(`Domicilio: ${$("address").value.trim()}`);

@@ -679,35 +679,6 @@ h1 {
   padding: 14px 28px;
   gap: 16px;
 }
-.services-subtitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  max-width: 760px;
-  margin: 36px auto 14px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--navy);
-  text-align: center;
-}
-.services-subtitle span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: var(--green);
-  background: #f0f7f3;
-  border: 1px solid #cfe3d8;
-  border-radius: 999px;
-  padding: 3px 11px;
-}
-.membership-cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .service-card-note {
   font-size: 11px;
   font-weight: 600;
@@ -847,9 +818,25 @@ h1 {
   border-color: var(--navy);
 }
 .native-date-field {
-  margin: 18px 0 0;
+  width: min(100%, 360px);
+  margin: 18px auto 0;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+.native-date-field label {
+  text-align: center;
+}
+.native-date-field input[type="date"] {
+  padding-inline: 14px 44px;
+  text-align: center;
+}
+@supports (-webkit-appearance: none) {
+  .native-date-field input[type="date"]::-webkit-date-and-time-value {
+    text-align: center;
+  }
+  .native-date-field input[type="date"]::-webkit-calendar-picker-indicator {
+    margin-left: auto;
+  }
 }
 .times-heading {
   font-size: 13px;
@@ -1390,12 +1377,6 @@ h1 {
     font-size: 10px;
     gap: 16px;
   }
-  .membership-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .services-subtitle {
-    font-size: 13px;
-  }
 }
 @media (max-width: 480px) {
   .hero-actions {
@@ -1450,13 +1431,6 @@ h1 {
   }
   .service-options {
     margin-top: 20px;
-  }
-  .membership-cards {
-    grid-template-columns: 1fr;
-  }
-  .services-subtitle {
-    margin-top: 28px;
-    font-size: 13px;
   }
   .extra-options {
     padding: 16px 15px;
