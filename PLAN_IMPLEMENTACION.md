@@ -2,7 +2,9 @@
 
 > Documento ejecutable por distintos agentes de IA, con continuidad en disco, coordinación de subagentes y verificación automática.
 >
-> **Encargo activo (2026-11-03):** corte a domicilio a $20.000 en la página publicada; se ignora el $30.000 histórico que Supabase devuelve hasta aplicar la migración correctiva.
+> **Encargo activo (2026-12-19):** entrar al panel administrador con una cuenta autorizada y hacer que los precios que guarda el peluquero se reflejen siempre en la página del cliente. Se retiró el filtro local de precios históricos (`LEGACY_AMOUNTS`); requiere aplicar en Supabase `202611030002_home_service_price.sql` y `202611040001_general_service_price.sql` antes de publicar el nuevo build. El alta remota del administrador sigue pendiente de acceso del propietario al dashboard de Supabase.
+>
+> **Encargo anterior (2026-11-03):** corte a domicilio a $20.000 en la página publicada; se ignora el $30.000 histórico que Supabase devuelve hasta aplicar la migración correctiva.
 >
 > **Encargo anterior (2026-10-30):** retirar «Cómo habilitar al administrador» del panel y ajustar/verificar el responsive de la página pública y el panel para publicar juntos en Vercel.
 >
@@ -1356,3 +1358,21 @@ El coordinador integra, resuelve solapes (p.ej. si A y B ambos necesitan tocar e
 - **Pruebas:** `node test-results/price-both-check.mjs` PASS contra `vite` y el catálogo real: domicilio $20.000, membresía 2 $32.000, demás importes intactos; con el catálogo histórico simulado a 30000 ambos conservan sus precios; con $25.000/$34.000 simulados el panel sigue mandando. `npm.cmd run test:unit` 24/24; `prettier --check src/main.js` PASS. Build estándar bloqueado por EPERM en `dist/images`; `npm.cmd run build:booking -- --outDir test-results/price-final` PASS.
 - **Publicado:** `node test-results/published-prices-check.mjs` sobre `https://jcbarber.vercel.app/` devuelve domicilio **$20.000**, membresía 2 **$32.000**, membresía 3 $45.000 y membresía 4 $50.000. Aplicar `202611030002_home_service_price.sql` sigue siendo la corrección de datos recomendada; una vez aplicada, el filtro no tendrá efecto porque el remoto devolverá 20000.
 - **Acierto/mejora:** se evita depender de una credencial administrativa para corregir lo visible sin romper la edición de precios. Riesgo documentado: si el peluquero quisiera volver a fijar exactamente $30.000 para domicilio, el filtro lo impediría hasta retirarlo. Sin commit ni despliegue.
+
+### Checkpoint S01 — 2026-12-19 — acceso al panel y sincronización de precios
+
+- **Instrucción del usuario:** primero poder entrar al panel administrador; segundo, que el panel sea útil y que al cambiar precios el peluquero los vea actualizados en la página del cliente.
+- **Diagnóstico remoto (solo lectura):** el sitio publicado `https://jcbarber.vercel.app/` y `/admin/` responden 200 y el bundle contiene la configuración de Supabase (`https://afpfrhiebespuaiwjfmp.supabase.co`, clave publishable). `public_site_catalog` responde 200 con `Corte general = 18000`, `Corte a domicilio = 30000` y `membresia-2 = 32000`; `admin_snapshot`, `admin_save_config` y `admin_save_site_catalog` existen (con anon devuelven `42501`). Auth email/contraseña está habilitado y responde. No se dispone de credenciales del propietario para listar `auth.users` ni ejecutar SQL.
+- **Causa de precios que no se reflejan:** `src/main.js` filtraba por `LEGACY_AMOUNTS` los valores `18000` (corte general) y `30000` (domicilio), por lo que el sitio ignoraba esos importes aunque Supabase los devolviera; además el panel mostraba los importes de la base y el cliente otros. Las migraciones `202611030002` y `202611040001` no están aplicadas en remoto.
+- **Cambios:** `src/main.js` elimina `LEGACY_AMOUNTS`/`applyConfirmedAmount`; el catálogo de Supabase (lo que guarda el panel) es la fuente de verdad. `admin.js`: precio sugerido de domicilio a $20.000 y texto de membresía «Local y a domicilio». Sin cambios en login ni en RLS.
+- **Pruebas:** `node --check src/main.js` y `admin.js` OK; `npm.cmd run test:unit` 24/24 PASS. No se ejecutó build ni E2E (no hay `node_modules` instalados en esta copia).
+- **Siguiente paso exacto:** propietario en Supabase (proyecto `afpfrhiebespuaiwjfmp`) → SQL Editor: ejecutar las dos migraciones de precio y verificar/crear la cuenta autorizada (`select u.id, u.email from auth.users u join jc_private.authorized_admins a on a.user_id = u.id;`); luego `npm.cmd ci && npm.cmd run build` y publicar para que el filtro retirado aplique. Entrar en `https://jcbarber.vercel.app/admin/`; si no hay contraseña, «Olvidé mi contraseña» o reset desde Authentication → Users.
+- **Bloqueo:** el alta/autorización real y el SQL requieren acceso del propietario a Supabase; no hay `.env` local ni `node_modules` en esta copia. No se modificaron permisos ni se pidieron credenciales en el chat.
+
+### Checkpoint S02 - 2026-12-19 - verificacion E2E de precios panel -> cliente
+- **Cambios de codigo:** se mantiene la eliminacion de `LEGACY_AMOUNTS` en `src/main.js`: el catalogo de Supabase es la unica fuente de precios. `admin.js` conserva el sugerido de domicilio en 20.000.
+- **Entorno local:** `npm.cmd install` completo (138 paquetes); `npm.cmd run build` OK; `.env` local creado con la URL y la clave publishable publicas (ignorado por git). `npm.cmd run test:unit` 24/24 PASS.
+- **Prueba E2E (Chromium + build local):** con el catalogo real de Supabase, la pagina muestra Corte general .000 y Corte a domicilio .000, probando que ya no hay precios fijos ni filtro historico. Con un catalogo simulado, al cambiar los precios y disparar `focus` la pagina pasa a .500 y .000 sin recargar; el resumen del turno tambien toma .500. Resultado: 6/6 PASS (`test-results/price-sync-local.mjs`, gitignored).
+- **Estado:** el arreglo esta verificado en local y listo. Falta publicar (commit + push a `develop` y deploy de Vercel); la publicacion requiere autorizacion explicita del usuario.
+- **Post-publicacion:** el sitio mostrara los precios reales de la base (hoy 18.000/30.000). Para dejarlos en 20.000, el peluquero debe guardarlos una vez desde `/admin/`; desde ese momento panel y pagina del cliente quedan sincronizados.
+- **Acceso al panel:** si aun no puede entrar, requiere usuario de Auth confirmado + fila en `jc_private.authorized_admins`. No se pidieron ni usaron credenciales.

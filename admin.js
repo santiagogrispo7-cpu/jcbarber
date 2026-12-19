@@ -21,7 +21,7 @@ const PARTIAL_BLOCK_MINUTES = 45;
 
 const SUGGESTED_SERVICE_PRICES = {
   "corte general": 20000,
-  "corte a domicilio": 30000,
+  "corte a domicilio": 20000,
   barba: 10000,
   "perfilado de cejas": 8000,
 };
@@ -478,7 +478,7 @@ function membershipCard(membership) {
   card.append(
     el(
       "p",
-      "Solo domicilio · Al mes, se abona del 1 al 5",
+      "Local y a domicilio · Al mes, se abona del 1 al 5",
       "admin-service-meta",
     ),
   );
