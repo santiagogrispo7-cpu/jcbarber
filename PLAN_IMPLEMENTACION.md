@@ -1376,3 +1376,9 @@ El coordinador integra, resuelve solapes (p.ej. si A y B ambos necesitan tocar e
 - **Estado:** el arreglo esta verificado en local y listo. Falta publicar (commit + push a `develop` y deploy de Vercel); la publicacion requiere autorizacion explicita del usuario.
 - **Post-publicacion:** el sitio mostrara los precios reales de la base (hoy 18.000/30.000). Para dejarlos en 20.000, el peluquero debe guardarlos una vez desde `/admin/`; desde ese momento panel y pagina del cliente quedan sincronizados.
 - **Acceso al panel:** si aun no puede entrar, requiere usuario de Auth confirmado + fila en `jc_private.authorized_admins`. No se pidieron ni usaron credenciales.
+### Checkpoint S03 - 2026-12-19 - publicacion del arreglo de precios
+- **Publicado:** commit `ab755a2` en `develop`; Vercel sirve el bundle nuevo `assets/main-D-gt348H.js`. Se verifico que el bundle publicado ya no contiene el filtro historico (`18000` ausente) y que la pagina toma los precios reales de Supabase.
+- **Estado visible:** el sitio muestra Corte general 18.000 y Corte a domicilio 30.000 porque esos son los valores actuales de la base. El panel y la pagina ya coinciden; cualquier cambio guardado desde el panel se refleja.
+- **Pedido pendiente:** dejar ambos servicios en 20.000. Desde este entorno no se puede escribir en Supabase: la clave publica solo permite lectura y no hay sesion de administrador ni token de gestion. El propietario debe guardar 20.000/20.000 desde `/admin/` o ejecutar en el SQL Editor:
+  `update jc_private.services set price = 20000 where (name = 'Corte general' and price = 18000) or (name = 'Corte a domicilio' and price = 30000);`
+- **Siguiente paso:** cuando el propietario guarde los 20.000, verificar `public_site_catalog` y la pagina publicada; si el panel muestra un error al guardar, capturarlo para diagnosticar el RPC.
